@@ -59,10 +59,15 @@ export function resolveSqlitePath() {
 }
 
 export const config = {
-  apiPort: Number(process.env.API_PORT || 4000),
+  apiPort: Number(process.env.PORT || process.env.API_PORT || 4000),
   mcpPort: Number(process.env.MCP_PORT || 4001),
-  apiBaseUrl: process.env.API_BASE_URL || `http://localhost:${process.env.API_PORT || 4000}`,
-  mcpBaseUrl: process.env.MCP_BASE_URL || `http://localhost:${process.env.MCP_PORT || 4001}`,
+  mountMcp: process.env.MOUNT_MCP !== 'false',
+  apiBaseUrl: process.env.API_BASE_URL || `http://localhost:${process.env.PORT || process.env.API_PORT || 4000}`,
+  mcpBaseUrl:
+    process.env.MCP_BASE_URL ||
+    (process.env.MOUNT_MCP !== 'false'
+      ? `http://localhost:${process.env.PORT || process.env.API_PORT || 4000}`
+      : `http://localhost:${process.env.MCP_PORT || 4001}`),
   databaseUrl: process.env.DATABASE_URL || `file:./data/twiggy_genie.db`,
   jwtSecret: process.env.JWT_SECRET || 'dev-twiggy-genie-secret-change-in-production',
   confirmationTtlSeconds: Number(process.env.CONFIRMATION_TTL_SECONDS || 300),

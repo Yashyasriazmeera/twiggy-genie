@@ -49,6 +49,7 @@ import {
   rateLimiter,
   errorHandler,
 } from './middleware/index.js';
+import { mountMcpRoutes } from '../../mcp-server/src/server.js';
 
 export function createApiApp({ startSimulator = false } = {}) {
   const db = getDb();
@@ -74,6 +75,8 @@ export function createApiApp({ startSimulator = false } = {}) {
         return callback(null, true); // Permissive for deployed eval clients; tighten in CORS_ORIGINS if needed
       },
       credentials: true,
+      allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Accept'],
+      exposedHeaders: ['Mcp-Session-Id'],
     })
   );
   app.use(express.json({ limit: '1mb' }));
@@ -466,6 +469,11 @@ export function createApiApp({ startSimulator = false } = {}) {
   app.get('/api/genie/stream', requireAuth, handleStream);
   app.post('/api/genie/stream', requireAuth, handleStream);
 
+  // Mount remote Streamable HTTP MCP server on the same service & DB for unified cloud deployment
+  if (config.mountMcp) {
+    mountMcpRoutes(app);
+  }
+
   app.use(errorHandler);
   return app;
 }
@@ -473,8 +481,12 @@ export function createApiApp({ startSimulator = false } = {}) {
 const isMain = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('/backend/src/server.js');
 if (isMain) {
   const app = createApiApp({ startSimulator: true });
-  app.listen(config.apiPort, () => {
-    console.log(`[Twiggy API] Commerce API running at http://localhost:${config.apiPort}`);
+  const host = '0.0.0.0';
+  app.listen(config.apiPort, host, () => {
+    console.log(`[Twiggy API] Commerce API running at http://${host}:${config.apiPort}`);
+    if (config.mountMcp) {
+      console.log(`[Twiggy MCP] Unified MCP endpoint mounted at http://${host}:${config.apiPort}/mcp`);
+    }
     console.log(`[Twiggy API] Database: ${getDbInfo().path}`);
     console.log(`[Twiggy API] AI Engine: ${getActiveAiEngine()}`);
   });

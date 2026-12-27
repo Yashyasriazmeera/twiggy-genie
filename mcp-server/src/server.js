@@ -57,31 +57,9 @@ function createUserMcpServer(authenticatedUser) {
   return server;
 }
 
-export function createMcpApp() {
+export function mountMcpRoutes(app) {
   // Ensure database tables are initialized
   getDb();
-
-  const app = express();
-  app.use(
-    cors({
-      origin: true,
-      credentials: true,
-      allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Accept'],
-      exposedHeaders: ['Mcp-Session-Id'],
-    })
-  );
-  app.use(express.json({ limit: '1mb' }));
-
-  app.get('/health', (_req, res) => {
-    res.json({
-      status: 'ok',
-      service: 'twiggy-genie-mcp',
-      endpoint: '/mcp',
-      transport: 'streamable-http',
-      auth: 'bearer-token',
-      tools: MCP_TOOL_DEFINITIONS.map((t) => t.name),
-    });
-  });
 
   // Bearer token authentication middleware for /mcp
   function requireMcpAuth(req, res, next) {
@@ -169,7 +147,32 @@ export function createMcpApp() {
       id: null,
     });
   });
+}
 
+export function createMcpApp() {
+  const app = express();
+  app.use(
+    cors({
+      origin: true,
+      credentials: true,
+      allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Accept'],
+      exposedHeaders: ['Mcp-Session-Id'],
+    })
+  );
+  app.use(express.json({ limit: '1mb' }));
+
+  app.get('/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'twiggy-genie-mcp',
+      endpoint: '/mcp',
+      transport: 'streamable-http',
+      auth: 'bearer-token',
+      tools: MCP_TOOL_DEFINITIONS.map((t) => t.name),
+    });
+  });
+
+  mountMcpRoutes(app);
   return app;
 }
 

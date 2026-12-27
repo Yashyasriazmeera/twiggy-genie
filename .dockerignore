@@ -1,0 +1,11 @@
+node_modules
+.next
+frontend
+.git
+.env
+data/*.db
+data/*.db-wal
+data/*.db-shm
+eval-results
+tests
+*.log
